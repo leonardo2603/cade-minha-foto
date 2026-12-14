@@ -203,6 +203,30 @@
       }
       .mk-game-title span { color: var(--mk-ink-soft); font-weight: 800; font-size: .88rem; }
       .mk-btn-small { min-height: 44px; padding: 8px 14px; font-size: .92rem; border-radius: 12px; }
+      .mk-btn-tela-cheia svg { width: 18px; height: 18px; flex: 0 0 auto; }
+
+      /* ---------- Tela cheia ----------
+         O tabuleiro cresce junto com a largura maior; a grade de
+         linhas/colunas iguais mantem todos os quadrados do mesmo
+         tamanho. Sem Fullscreen API (ex.: iPhone), o modo
+         expandido ocupa toda a area visivel. */
+      #meowdoku-app:fullscreen {
+        width: 100%; height: 100%; overflow-y: auto;
+        padding: 14px 12px max(28px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        background: var(--mk-bg);
+      }
+      #meowdoku-app:-webkit-full-screen {
+        width: 100%; height: 100%; overflow-y: auto;
+        padding: 14px 12px max(28px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        background: var(--mk-bg);
+      }
+      #meowdoku-app.mk-expandido {
+        position: fixed; inset: 0; z-index: 40; overflow-y: auto;
+        padding: 14px 12px max(28px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      #meowdoku-app:fullscreen .mk-wrap,
+      #meowdoku-app.mk-expandido .mk-wrap { max-width: min(96vw, 680px); }
+      #meowdoku-app:-webkit-full-screen .mk-wrap { max-width: min(96vw, 680px); }
       .mk-hud {
         display: flex; align-items: center; justify-content: space-between;
         gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
@@ -338,12 +362,12 @@
 
           <div class="mk-card">
             <h2>Sua peça</h2>
-            <p class="mk-sub" id="mk-piece-sub">Hoje quem se esconde no tabuleiro é o gato. Quer trocar por uma foto sua?</p>
+            <p class="mk-sub" id="mk-piece-sub">Sem foto escolhida, sua peça é a inicial do seu nome. Quer trocar por uma foto sua?</p>
             <div class="mk-piece-row">
               <div class="mk-piece-preview" id="mk-piece-preview" aria-hidden="true"></div>
               <div class="mk-piece-actions">
                 <button type="button" class="mk-btn mk-btn-primary" id="mk-btn-photo">Escolher foto da galeria</button>
-                <button type="button" class="mk-btn mk-hidden" id="mk-btn-cat">Voltar ao gato</button>
+                <button type="button" class="mk-btn mk-hidden" id="mk-btn-remover-foto">Remover foto</button>
               </div>
             </div>
           </div>
@@ -376,6 +400,8 @@
           <div class="mk-hud">
             <div class="mk-lives" id="mk-lives" aria-label="Vidas restantes"></div>
             <div class="mk-count">Peças: <strong id="mk-count">0/5</strong></div>
+            <button type="button" class="mk-btn mk-btn-small mk-btn-tela-cheia" id="mk-btn-tela-cheia"
+                    aria-pressed="false" aria-label="Deixar o jogo em tela cheia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5"/></svg><span>Tela cheia</span></button>
           </div>
 
           <div class="mk-board-frame">
@@ -409,7 +435,7 @@
       <div class="mk-overlay mk-name-overlay mk-hidden" id="mk-name-overlay">
         <div class="mk-modal" role="dialog" aria-modal="true" aria-labelledby="mk-name-title">
           <h2 id="mk-name-title">Como você se chama?</h2>
-          <p id="mk-name-text">É para deixar o jogo com a sua cara: sem foto escolhida, o avatar acima do nome do jogo mostra a inicial do seu nome.</p>
+          <p id="mk-name-text">É para deixar o jogo com a sua cara: sem foto escolhida, o avatar e a sua peça mostram a inicial do seu nome.</p>
           <form id="mk-name-form">
             <label class="mk-hidden" for="mk-name-input">Seu nome</label>
             <input type="text" class="mk-input" id="mk-name-input" placeholder="Seu nome" aria-label="Seu nome"
@@ -450,24 +476,7 @@
         var CHAVE_FOTO = "meowdoku.foto.v1";
         var CHAVE_NOME = "meowdoku.nome.v1";
 
-        /* ---------- Peça padrão: gato desenhado em SVG ---------- */
-        function gatoSVG() {
-          return '<svg viewBox="0 0 100 100" role="img" aria-label="Gato">' +
-            '<path d="M22 38 L16 12 L42 26 Z" fill="#f59e42"/>' +
-            '<path d="M78 38 L84 12 L58 26 Z" fill="#f59e42"/>' +
-            '<path d="M25 33 L21 19 L36 27 Z" fill="#ffc4d1"/>' +
-            '<path d="M75 33 L79 19 L64 27 Z" fill="#ffc4d1"/>' +
-            '<circle cx="50" cy="56" r="34" fill="#ffa94d"/>' +
-            '<path d="M38 26 q3 6 0 11 M50 23 q3 6 0 11 M62 26 q3 6 0 11" stroke="#e07f2e" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-            '<circle cx="38" cy="54" r="4.5" fill="#2b2350"/>' +
-            '<circle cx="62" cy="54" r="4.5" fill="#2b2350"/>' +
-            '<path d="M46 64 h8 l-4 5 z" fill="#e5638c"/>' +
-            '<path d="M50 69 q0 5 -6 5 M50 69 q0 5 6 5" stroke="#2b2350" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-            '<path d="M14 60 h16 M16 70 l15 -3 M86 60 H70 M84 70 l-15 -3" stroke="#2b2350" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>' +
-            '<circle cx="30" cy="66" r="5" fill="#ffb3c2" opacity=".8"/>' +
-            '<circle cx="70" cy="66" r="5" fill="#ffb3c2" opacity=".8"/>' +
-            '</svg>';
-        }
+        /* ---------- Ícones em SVG ---------- */
         function xSVG() {
           return '<svg class="mk-x" viewBox="0 0 24 24" aria-hidden="true">' +
             '<path d="M5 5 L19 19 M19 5 L5 19" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" fill="none"/></svg>';
@@ -533,16 +542,31 @@
         var telaMapa = $("mk-screen-map"), telaJogo = $("mk-screen-game");
         var overlay = $("mk-overlay");
 
-        /* ---------- Peça (foto ou gato) ---------- */
-        function pecaHTML() {
-          if (foto) return '<img src="' + foto + '" alt="" draggable="false" />';
-          return gatoSVG();
-        }
-        /* Avatar acima do título: a foto escolhida, ou a inicial do nome. */
+        /* ---------- Peça (foto ou inicial do nome) ---------- */
         function inicialDoNome() {
           var limpo = nomeUsuario.trim();
           return limpo ? Array.from(limpo)[0].toUpperCase() : "?";
         }
+        function escaparHTML(texto) {
+          return texto.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+        /* Inicial em círculo, igual ao avatar; em SVG para escalar
+           da prévia ao tabuleiro 9x9 sem mudar de proporção. */
+        function inicialSVG() {
+          var inicial = escaparHTML(inicialDoNome());
+          return '<svg viewBox="0 0 100 100" role="img" aria-label="Inicial ' + inicial + '">' +
+            '<circle cx="50" cy="50" r="47" style="fill:var(--mk-accent)" ' +
+            'stroke="rgba(255,255,255,.9)" stroke-width="3"/>' +
+            '<text x="50" y="53" text-anchor="middle" dominant-baseline="central" ' +
+            'style="fill:var(--mk-accent-ink)" font-family="\'Baloo 2\', \'Nunito\', sans-serif" ' +
+            'font-size="52" font-weight="800">' + inicial + '</text></svg>';
+        }
+        function pecaHTML() {
+          if (foto) return '<img src="' + foto + '" alt="" draggable="false" />';
+          return inicialSVG();
+        }
+        /* Avatar acima do título: a foto escolhida, ou a inicial do nome. */
         function atualizarAvatar() {
           var conteudo = $("mk-avatar-conteudo");
           if (foto) {
@@ -555,10 +579,10 @@
         }
         function atualizarPreviewPeca() {
           $("mk-piece-preview").innerHTML = pecaHTML();
-          $("mk-btn-cat").classList.toggle("mk-hidden", !foto);
+          $("mk-btn-remover-foto").classList.toggle("mk-hidden", !foto);
           $("mk-piece-sub").textContent = foto
-            ? "Sua foto é a peça do tabuleiro. Pode trocar por outra quando quiser."
-            : "Hoje quem se esconde no tabuleiro é o gato. Quer trocar por uma foto sua?";
+            ? "Sua foto é a peça do tabuleiro. Pode trocar por outra ou remover para voltar à inicial do seu nome."
+            : "Sem foto escolhida, sua peça é a inicial do seu nome. Quer trocar por uma foto sua?";
           atualizarAvatar();
         }
 
@@ -566,7 +590,7 @@
         function pedirFoto() { entradaArquivo.click(); }
         $("mk-btn-photo").addEventListener("click", pedirFoto);
         $("mk-btn-photo-game").addEventListener("click", pedirFoto);
-        $("mk-btn-cat").addEventListener("click", function () {
+        $("mk-btn-remover-foto").addEventListener("click", function () {
           foto = null;
           apagar(CHAVE_FOTO);
           atualizarPreviewPeca();
@@ -788,7 +812,7 @@
               btn.setAttribute("aria-label",
                 "Linha " + (l + 1) + ", coluna " + (c + 1) + ": " +
                 (estado === 1 ? "marcado com X" :
-                 estado === 2 ? (foto ? "sua foto" : "gato") +
+                 estado === 2 ? (foto ? "sua foto" : "peça com a inicial " + inicialDoNome()) +
                    (erradas[idx] ? ", em casa errada" : emConflito[idx] ? ", em conflito" : "") :
                  "vazio"));
             }
@@ -931,8 +955,8 @@
         function abrirModalNome(editando) {
           $("mk-name-title").textContent = editando ? "Editar seu nome" : "Como você se chama?";
           $("mk-name-text").textContent = editando
-            ? "Sem foto escolhida, o avatar acima do nome do jogo mostra a inicial do seu nome."
-            : "É para deixar o jogo com a sua cara: sem foto escolhida, o avatar acima do nome do jogo mostra a inicial do seu nome.";
+            ? "Sem foto escolhida, o avatar e a sua peça mostram a inicial do seu nome."
+            : "É para deixar o jogo com a sua cara: sem foto escolhida, o avatar e a sua peça mostram a inicial do seu nome.";
           $("mk-btn-name-save").textContent = editando ? "Salvar nome" : "Começar a jogar";
           $("mk-btn-name-cancel").classList.toggle("mk-hidden", !editando);
           nomeInput.value = nomeUsuario;
@@ -966,9 +990,78 @@
           }
           nomeUsuario = nome;
           salvar(CHAVE_NOME, nomeUsuario);
-          atualizarAvatar();
+          atualizarPreviewPeca();
+          redesenharPecas();
           fecharModalNome();
         });
+
+        /* ---------- Tela cheia ----------
+           Coloca a area do jogo em tela cheia pela Fullscreen API.
+           Onde ela nao existe ou e recusada (ex.: iPhone, ou o jogo
+           embutido em outro app sem permissao), entra o modo
+           expandido, ocupando toda a area visivel. */
+        var app = $("meowdoku-app");
+        var btnTelaCheia = $("mk-btn-tela-cheia");
+        function iconeTelaCheiaSVG(ativo) {
+          var caminho = ativo
+            ? "M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"
+            : "M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5";
+          return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + caminho + '"/></svg>';
+        }
+        function emTelaCheia() {
+          return document.fullscreenElement === app ||
+            document.webkitFullscreenElement === app ||
+            app.classList.contains("mk-expandido");
+        }
+        function atualizarBotaoTelaCheia() {
+          var ativo = emTelaCheia();
+          btnTelaCheia.innerHTML = iconeTelaCheiaSVG(ativo) +
+            "<span>" + (ativo ? "Sair da tela cheia" : "Tela cheia") + "</span>";
+          btnTelaCheia.setAttribute("aria-pressed", ativo ? "true" : "false");
+          btnTelaCheia.setAttribute("aria-label",
+            ativo ? "Sair da tela cheia" : "Deixar o jogo em tela cheia");
+        }
+        function ativarExpandido() {
+          app.classList.add("mk-expandido");
+          app.scrollTop = 0;
+          atualizarBotaoTelaCheia();
+        }
+        function alternarTelaCheia() {
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            if (document.exitFullscreen) document.exitFullscreen();
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            return;
+          }
+          if (app.classList.contains("mk-expandido")) {
+            app.classList.remove("mk-expandido");
+            atualizarBotaoTelaCheia();
+            return;
+          }
+          var pedir = app.requestFullscreen || app.webkitRequestFullscreen;
+          if (!pedir) { ativarExpandido(); return; }
+          try {
+            var resultado = pedir.call(app);
+            if (resultado && resultado.catch) {
+              resultado.catch(function () { ativarExpandido(); });
+            } else if (!app.requestFullscreen) {
+              /* Safari antigo: sem promessa; se nao entrar, expande. */
+              setTimeout(function () {
+                if (!document.webkitFullscreenElement) ativarExpandido();
+              }, 350);
+            }
+          } catch (e) { ativarExpandido(); }
+        }
+        btnTelaCheia.addEventListener("click", alternarTelaCheia);
+        document.addEventListener("fullscreenchange", atualizarBotaoTelaCheia);
+        document.addEventListener("webkitfullscreenchange", atualizarBotaoTelaCheia);
+        document.addEventListener("keydown", function (evento) {
+          if (evento.key === "Escape" && app.classList.contains("mk-expandido")) {
+            app.classList.remove("mk-expandido");
+            atualizarBotaoTelaCheia();
+          }
+        });
+        atualizarBotaoTelaCheia();
 
         /* ---------- Início ---------- */
         atualizarPreviewPeca();
