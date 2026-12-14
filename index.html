@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Cadê Minha Foto?</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
+    <style>
+      /* ============================================================
+         Cadê Minha Foto? — módulo autossuficiente.
+         Tudo (HTML, CSS e JS) vive dentro de #meowdoku-app com
+         classes prefixadas "mk-", para poder ser embutido depois
+         em outro app sem colidir com os estilos dele.
+         ============================================================ */
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        background: #e8e4fb;
+      }
+      @media (prefers-color-scheme: dark) {
+        body { background: #17132b; }
+      }
+
+      #meowdoku-app {
+        --mk-bg: #e8e4fb;
+        --mk-card: #ffffff;
+        --mk-ink: #2b2350;
+        --mk-ink-soft: #6b639b;
+        --mk-line: #d9d2f5;
+        --mk-accent: #7c5cff;
+        --mk-accent-ink: #ffffff;
+        --mk-accent-soft: #efeaff;
+        --mk-good: #1d9e6c;
+        --mk-bad: #e23b3b;
+        --mk-board-edge: #2b2350;
+        font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--mk-ink);
+        background: var(--mk-bg);
+        min-height: 100dvh;
+        padding: 18px 14px 36px;
+      }
+      @media (prefers-color-scheme: dark) {
+        #meowdoku-app {
+          --mk-bg: #17132b;
+          --mk-card: #241d45;
+          --mk-ink: #f2efff;
+          --mk-ink-soft: #b3aade;
+          --mk-line: #3a3170;
+          --mk-accent: #9a7fff;
+          --mk-accent-ink: #1c1538;
+          --mk-accent-soft: #322763;
+          --mk-good: #3fce93;
+          --mk-bad: #ff6b6b;
+          --mk-board-edge: #0e0a20;
+        }
+      }
+      .mk-wrap { max-width: 560px; margin: 0 auto; }
+      .mk-hidden { display: none !important; }
+
+      /* ---------- Cabeçalho / progresso ---------- */
+      .mk-hero { text-align: center; margin: 6px 0 18px; }
+      .mk-avatar {
+        position: relative; width: 84px; height: 84px; margin: 0 auto 10px;
+        border-radius: 50%; border: 3px solid var(--mk-accent);
+        background: var(--mk-accent); color: var(--mk-accent-ink);
+        font-family: "Baloo 2", "Nunito", sans-serif; font-size: 2.4rem; font-weight: 800;
+        display: block; padding: 0; cursor: pointer;
+        -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+      }
+      .mk-avatar:active { transform: translateY(1px); }
+      .mk-avatar-conteudo {
+        width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+        display: grid; place-items: center; line-height: 1;
+      }
+      .mk-avatar-conteudo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .mk-avatar-editar {
+        position: absolute; right: -3px; bottom: -3px;
+        width: 28px; height: 28px; border-radius: 50%;
+        background: var(--mk-card); border: 2px solid var(--mk-line); color: var(--mk-ink);
+        display: grid; place-items: center; pointer-events: none;
+      }
+      .mk-avatar-editar svg { width: 14px; height: 14px; }
+      .mk-hero h1 {
+        font-family: "Baloo 2", "Nunito", sans-serif;
+        font-size: 2.1rem; line-height: 1.05; margin: 0; letter-spacing: .01em;
+      }
+      .mk-hero p { margin: 6px auto 0; color: var(--mk-ink-soft); font-weight: 700; max-width: 42ch; }
+      .mk-progress { margin: 16px auto 0; max-width: 420px; }
+      .mk-progress-label {
+        display: flex; justify-content: space-between;
+        font-size: .85rem; font-weight: 800; color: var(--mk-ink-soft); margin-bottom: 6px;
+      }
+      .mk-progress-bar {
+        height: 12px; border-radius: 999px; background: var(--mk-card);
+        border: 2px solid var(--mk-line); overflow: hidden;
+      }
+      .mk-progress-fill {
+        height: 100%; width: 0%; border-radius: 999px;
+        background: linear-gradient(90deg, #ffb347, #ff7a59);
+        transition: width .5s ease;
+      }
+
+      /* ---------- Cartões e botões ---------- */
+      .mk-card {
+        background: var(--mk-card); border: 2px solid var(--mk-line);
+        border-radius: 20px; padding: 16px; margin-bottom: 16px;
+      }
+      .mk-card h2 {
+        font-family: "Baloo 2", "Nunito", sans-serif;
+        font-size: 1.15rem; margin: 0 0 4px;
+      }
+      .mk-card .mk-sub { margin: 0 0 12px; color: var(--mk-ink-soft); font-weight: 700; font-size: .92rem; }
+      .mk-btn {
+        font-family: inherit; font-weight: 800; font-size: 1rem;
+        border-radius: 14px; border: 2px solid var(--mk-line);
+        background: var(--mk-card); color: var(--mk-ink);
+        padding: 11px 18px; min-height: 48px; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+      }
+      .mk-btn:active { transform: translateY(1px); }
+      .mk-btn-primary {
+        background: var(--mk-accent); border-color: var(--mk-accent); color: var(--mk-accent-ink);
+        box-shadow: 0 4px 0 rgba(43, 35, 80, .25);
+      }
+      .mk-btn-block { width: 100%; }
+      .mk-btn:focus-visible, .mk-phase:focus-visible, .mk-cell:focus-visible, .mk-avatar:focus-visible {
+        outline: 3px solid var(--mk-accent); outline-offset: 2px;
+      }
+
+      /* ---------- Escolha da peça ---------- */
+      .mk-piece-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+      .mk-piece-preview {
+        width: 68px; height: 68px; border-radius: 18px; flex: 0 0 auto;
+        background: var(--mk-accent-soft); border: 2px dashed var(--mk-accent);
+        display: grid; place-items: center; overflow: hidden;
+      }
+      .mk-piece-preview svg { width: 54px; height: 54px; }
+      .mk-piece-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .mk-piece-actions { display: flex; flex-direction: column; gap: 8px; flex: 1 1 200px; }
+      .mk-piece-actions .mk-btn { width: 100%; }
+
+      /* ---------- Mapa de fases ---------- */
+      .mk-level { margin-bottom: 20px; }
+      .mk-level-head { display: flex; align-items: baseline; gap: 10px; margin: 0 2px 10px; }
+      .mk-level-head h2 {
+        font-family: "Baloo 2", "Nunito", sans-serif; font-size: 1.3rem; margin: 0;
+      }
+      .mk-level-head span { color: var(--mk-ink-soft); font-weight: 800; font-size: .88rem; }
+      .mk-level-dot { width: 14px; height: 14px; border-radius: 5px; flex: 0 0 auto; align-self: center; }
+      .mk-phases {
+        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
+      }
+      .mk-phase {
+        position: relative; aspect-ratio: 1 / 1; min-height: 52px;
+        border-radius: 16px; border: 2px solid var(--mk-line);
+        background: var(--mk-card); color: var(--mk-ink);
+        font-family: "Baloo 2", "Nunito", sans-serif; font-size: 1.25rem; font-weight: 800;
+        cursor: pointer; display: grid; place-items: center;
+        -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+      }
+      .mk-phase:active { transform: translateY(1px); }
+      .mk-phase.mk-done { background: var(--mk-accent-soft); border-color: var(--mk-accent); }
+      .mk-phase.mk-current {
+        border-color: #ff7a59; box-shadow: 0 0 0 3px rgba(255, 122, 89, .35);
+      }
+      .mk-phase.mk-locked {
+        color: var(--mk-ink-soft); cursor: not-allowed; opacity: .55;
+        background: transparent;
+      }
+      .mk-phase .mk-badge {
+        position: absolute; top: -7px; right: -7px;
+        width: 22px; height: 22px; border-radius: 50%;
+        background: var(--mk-good); color: #fff;
+        display: grid; place-items: center;
+      }
+      .mk-phase .mk-badge svg { width: 13px; height: 13px; }
+      .mk-phase .mk-lock { width: 20px; height: 20px; opacity: .8; }
+
+      /* ---------- Regras ---------- */
+      .mk-rules { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+      .mk-rules li { display: flex; gap: 10px; align-items: flex-start; font-weight: 700; }
+      .mk-rules .mk-rule-ico {
+        flex: 0 0 auto; width: 26px; height: 26px; border-radius: 9px;
+        background: var(--mk-accent-soft); display: grid; place-items: center;
+        font-family: "Baloo 2", sans-serif; font-weight: 800; color: var(--mk-accent);
+        font-size: .9rem;
+      }
+
+      /* ---------- Tela do jogo ---------- */
+      .mk-game-top {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+      }
+      .mk-game-title { text-align: center; flex: 1 1 auto; }
+      .mk-game-title h2 {
+        font-family: "Baloo 2", "Nunito", sans-serif; font-size: 1.5rem; margin: 0; line-height: 1.1;
+      }
+      .mk-game-title span { color: var(--mk-ink-soft); font-weight: 800; font-size: .88rem; }
+      .mk-btn-small { min-height: 44px; padding: 8px 14px; font-size: .92rem; border-radius: 12px; }
+      .mk-hud {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+      }
+      .mk-lives { display: flex; gap: 4px; align-items: center; }
+      .mk-lives svg { width: 28px; height: 28px; }
+      .mk-lives .mk-heart-lost { opacity: .22; filter: grayscale(1); }
+      .mk-count { font-weight: 800; color: var(--mk-ink-soft); }
+      .mk-count strong { color: var(--mk-ink); }
+
+      .mk-board-frame {
+        background: var(--mk-card); border: 2px solid var(--mk-line);
+        border-radius: 22px; padding: 10px; margin-bottom: 12px;
+      }
+      .mk-board {
+        display: grid; width: 100%; aspect-ratio: 1 / 1;
+        border: 3px solid var(--mk-board-edge); border-radius: 12px; overflow: hidden;
+        touch-action: manipulation; user-select: none; -webkit-user-select: none;
+      }
+      .mk-cell {
+        position: relative; border: 0; padding: 0; margin: 0;
+        display: grid; place-items: center; cursor: pointer;
+        font-family: inherit; min-width: 0; min-height: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .mk-cell .mk-x {
+        width: 46%; height: 46%; color: rgba(43, 35, 80, .55);
+        pointer-events: none;
+      }
+      .mk-cell .mk-piece {
+        width: 86%; height: 86%; pointer-events: none;
+        display: grid; place-items: center;
+        animation: mk-pop .18s ease;
+      }
+      .mk-cell .mk-piece svg { width: 100%; height: 100%; display: block; }
+      .mk-cell .mk-piece img {
+        width: 100%; height: 100%; object-fit: cover; display: block;
+        border-radius: 50%; border: 2px solid rgba(255,255,255,.9);
+        box-shadow: 0 1px 4px rgba(43,35,80,.35);
+      }
+      .mk-cell.mk-conflict {
+        box-shadow: inset 0 0 0 100px rgba(226, 59, 59, .58), inset 0 0 0 3px #d92b2b;
+      }
+      .mk-cell.mk-conflict .mk-piece { animation: mk-shake .3s ease; }
+      @keyframes mk-pop { from { transform: scale(.4); } to { transform: scale(1); } }
+      @keyframes mk-shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-3px); }
+        75% { transform: translateX(3px); }
+      }
+      .mk-status {
+        min-height: 1.5em; text-align: center; font-weight: 800;
+        color: var(--mk-ink-soft); margin: 0 0 12px; padding: 0 6px;
+      }
+      .mk-status.mk-status-bad { color: var(--mk-bad); }
+      .mk-status.mk-status-good { color: var(--mk-good); }
+      .mk-game-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+      .mk-game-actions .mk-btn { flex: 1 1 140px; }
+
+      /* ---------- Modal ---------- */
+      .mk-overlay {
+        position: fixed; inset: 0; z-index: 50;
+        background: rgba(23, 18, 48, .62);
+        display: grid; place-items: center; padding: 18px;
+      }
+      .mk-modal {
+        position: relative; overflow: hidden;
+        background: var(--mk-card); color: var(--mk-ink);
+        border-radius: 24px; border: 2px solid var(--mk-line);
+        padding: 28px 22px 22px; max-width: 400px; width: 100%;
+        text-align: center; animation: mk-pop .22s ease;
+      }
+      .mk-modal .mk-modal-piece { width: 92px; height: 92px; margin: 0 auto 8px; display: grid; place-items: center; }
+      .mk-modal .mk-modal-piece svg { width: 92px; height: 92px; }
+      .mk-modal .mk-modal-piece img {
+        width: 92px; height: 92px; object-fit: cover; border-radius: 50%;
+        border: 3px solid var(--mk-accent);
+      }
+      .mk-modal h2 { font-family: "Baloo 2", "Nunito", sans-serif; font-size: 1.7rem; margin: 0 0 6px; }
+      .mk-modal p { margin: 0 0 18px; color: var(--mk-ink-soft); font-weight: 700; }
+      .mk-modal .mk-modal-actions { display: grid; gap: 10px; }
+      .mk-name-overlay { z-index: 60; }
+      .mk-input {
+        width: 100%; font-family: inherit; font-weight: 700; font-size: 1.1rem;
+        padding: 13px 14px; margin-bottom: 12px; text-align: center;
+        border: 2px solid var(--mk-line); border-radius: 14px;
+        background: var(--mk-bg); color: var(--mk-ink);
+      }
+      .mk-input:focus { outline: 3px solid var(--mk-accent); outline-offset: 1px; border-color: var(--mk-accent); }
+      .mk-input-erro { border-color: var(--mk-bad); }
+      .mk-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+      .mk-confetti i {
+        position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 3px;
+        animation: mk-fall 1.6s ease-in forwards;
+      }
+      @keyframes mk-fall {
+        to { transform: translateY(460px) rotate(560deg); opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .mk-cell .mk-piece, .mk-cell.mk-conflict .mk-piece, .mk-modal { animation: none; }
+        .mk-confetti { display: none; }
+        .mk-progress-fill { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="meowdoku-app">
+      <div class="mk-wrap">
+
+        <!-- ======== TELA: MAPA DE FASES ======== -->
+        <section id="mk-screen-map">
+          <header class="mk-hero">
+            <button type="button" class="mk-avatar" id="mk-avatar" aria-label="Editar seu nome" title="Editar seu nome">
+              <span class="mk-avatar-conteudo" id="mk-avatar-conteudo" aria-hidden="true">?</span>
+              <span class="mk-avatar-editar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></span>
+            </button>
+            <h1>Cadê Minha Foto?</h1>
+            <p>Coloque uma peça em cada linha, coluna e cor — sem nenhuma encostar na outra, nem na diagonal.</p>
+            <div class="mk-progress">
+              <div class="mk-progress-label">
+                <span>Seu progresso</span>
+                <span id="mk-progress-text">0 de 90 fases</span>
+              </div>
+              <div class="mk-progress-bar" role="progressbar" aria-label="Progresso nas fases"
+                   aria-valuemin="0" aria-valuemax="90" aria-valuenow="0" id="mk-progress-bar">
+                <div class="mk-progress-fill" id="mk-progress-fill"></div>
+              </div>
+            </div>
+          </header>
+
+          <button type="button" class="mk-btn mk-btn-primary mk-btn-block" id="mk-btn-continue"
+                  style="margin-bottom:16px; font-size:1.1rem; min-height:56px;">Jogar fase 1</button>
+
+          <div class="mk-card">
+            <h2>Sua peça</h2>
+            <p class="mk-sub" id="mk-piece-sub">Hoje quem se esconde no tabuleiro é o gato. Quer trocar por uma foto sua?</p>
+            <div class="mk-piece-row">
+              <div class="mk-piece-preview" id="mk-piece-preview" aria-hidden="true"></div>
+              <div class="mk-piece-actions">
+                <button type="button" class="mk-btn mk-btn-primary" id="mk-btn-photo">Escolher foto da galeria</button>
+                <button type="button" class="mk-btn mk-hidden" id="mk-btn-cat">Voltar ao gato</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="mk-levels"></div>
+
+          <div class="mk-card">
+            <h2>Como jogar</h2>
+            <ul class="mk-rules">
+              <li><span class="mk-rule-ico">1</span><span>Toque numa casa para marcar <strong>✕</strong>, toque de novo para colocar a peça e mais uma vez para limpar.</span></li>
+              <li><span class="mk-rule-ico">2</span><span>Vale <strong>uma peça por linha, coluna e região colorida</strong>.</span></li>
+              <li><span class="mk-rule-ico">3</span><span>Nenhuma peça pode <strong>encostar</strong> em outra — nem na diagonal.</span></li>
+              <li><span class="mk-rule-ico">4</span><span>Se colocar a peça na <strong>casa errada</strong>, ela fica vermelha e você perde <strong>1 das 3 vidas</strong> na hora — mesmo sem encostar em outra. Marcar ✕ não perde vida.</span></li>
+              <li><span class="mk-rule-ico">5</span><span>Vencer uma fase <strong>libera a próxima</strong>. São 90 fases, 30 em cada nível: Fácil, Normal e Difícil.</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ======== TELA: JOGO ======== -->
+        <section id="mk-screen-game" class="mk-hidden">
+          <div class="mk-game-top">
+            <button type="button" class="mk-btn mk-btn-small" id="mk-btn-back">‹ Fases</button>
+            <div class="mk-game-title">
+              <h2 id="mk-game-title">Fase 1</h2>
+              <span id="mk-game-subtitle">Fácil · 5×5</span>
+            </div>
+            <button type="button" class="mk-btn mk-btn-small" id="mk-btn-photo-game">Trocar foto</button>
+          </div>
+
+          <div class="mk-hud">
+            <div class="mk-lives" id="mk-lives" aria-label="Vidas restantes"></div>
+            <div class="mk-count">Peças: <strong id="mk-count">0/5</strong></div>
+          </div>
+
+          <div class="mk-board-frame">
+            <div class="mk-board" id="mk-board" role="grid" aria-label="Tabuleiro do jogo Cadê Minha Foto?"></div>
+          </div>
+
+          <p class="mk-status" id="mk-status" role="status" aria-live="polite"></p>
+
+          <div class="mk-game-actions">
+            <button type="button" class="mk-btn" id="mk-btn-restart">Reiniciar fase</button>
+            <button type="button" class="mk-btn" id="mk-btn-back-2">Voltar às fases</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- ======== MODAL ======== -->
+      <div class="mk-overlay mk-hidden" id="mk-overlay">
+        <div class="mk-modal" role="dialog" aria-modal="true" aria-labelledby="mk-modal-title">
+          <div class="mk-confetti" id="mk-confetti" aria-hidden="true"></div>
+          <div class="mk-modal-piece" id="mk-modal-piece" aria-hidden="true"></div>
+          <h2 id="mk-modal-title">Você venceu!</h2>
+          <p id="mk-modal-text"></p>
+          <div class="mk-modal-actions">
+            <button type="button" class="mk-btn mk-btn-primary mk-btn-block" id="mk-btn-modal-main">Próxima fase</button>
+            <button type="button" class="mk-btn mk-btn-block" id="mk-btn-modal-map">Voltar às fases</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======== MODAL: NOME DO USUÁRIO ======== -->
+      <div class="mk-overlay mk-name-overlay mk-hidden" id="mk-name-overlay">
+        <div class="mk-modal" role="dialog" aria-modal="true" aria-labelledby="mk-name-title">
+          <h2 id="mk-name-title">Como você se chama?</h2>
+          <p id="mk-name-text">É para deixar o jogo com a sua cara: sem foto escolhida, o avatar acima do nome do jogo mostra a inicial do seu nome.</p>
+          <form id="mk-name-form">
+            <label class="mk-hidden" for="mk-name-input">Seu nome</label>
+            <input type="text" class="mk-input" id="mk-name-input" placeholder="Seu nome" aria-label="Seu nome"
+                   autocomplete="name" maxlength="40" enterkeyhint="done" />
+            <div class="mk-modal-actions">
+              <button type="submit" class="mk-btn mk-btn-primary mk-btn-block" id="mk-btn-name-save">Começar a jogar</button>
+              <button type="button" class="mk-btn mk-btn-block mk-hidden" id="mk-btn-name-cancel">Cancelar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <input type="file" id="mk-file" accept="image/*" class="mk-hidden" aria-hidden="true" tabindex="-1" />
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* 90 fases, 30 por nível: 1-30 Fácil 5x5, 31-60 Normal 7x7,
+           61-90 Difícil 9x9. "regioes" é a grade de regiões coloridas;
+           "solucao" é a coluna da peça em cada linha (usada só
+           internamente, nunca exibida). Cada fase tem solução única. */
+        var FASES = [{"fase":1,"dificuldade":"Fácil","tamanho":5,"regioes":["10000","11000","11002","31102","44444"],"solucao":[3,1,4,0,2]},{"fase":2,"dificuldade":"Fácil","tamanho":5,"regioes":["00011","00011","00211","33111","34444"],"solucao":[1,4,2,0,3]},{"fase":3,"dificuldade":"Fácil","tamanho":5,"regioes":["11100","22111","22231","24433","24444"],"solucao":[4,2,0,3,1]},{"fase":4,"dificuldade":"Fácil","tamanho":5,"regioes":["11203","12203","14233","44433","44443"],"solucao":[3,0,2,4,1]},{"fase":5,"dificuldade":"Fácil","tamanho":5,"regioes":["00002","01332","11332","13322","44333"],"solucao":[3,1,4,2,0]},{"fase":6,"dificuldade":"Fácil","tamanho":5,"regioes":["10000","10300","33302","33342","33344"],"solucao":[2,0,4,1,3]},{"fase":7,"dificuldade":"Fácil","tamanho":5,"regioes":["10022","13022","13022","33022","33224"],"solucao":[2,0,3,1,4]},{"fase":8,"dificuldade":"Fácil","tamanho":5,"regioes":["11002","11102","10002","13002","13444"],"solucao":[2,0,4,1,3]},{"fase":9,"dificuldade":"Fácil","tamanho":5,"regioes":["11000","11100","11002","13042","13042"],"solucao":[2,0,4,1,3]},{"fase":10,"dificuldade":"Fácil","tamanho":5,"regioes":["00044","20114","24444","22433","24444"],"solucao":[1,3,0,4,2]},{"fase":11,"dificuldade":"Fácil","tamanho":5,"regioes":["10011","11111","21114","23314","33444"],"solucao":[1,3,0,2,4]},{"fase":12,"dificuldade":"Fácil","tamanho":5,"regioes":["11000","11222","31124","31224","11444"],"solucao":[4,1,3,0,2]},{"fase":13,"dificuldade":"Fácil","tamanho":5,"regioes":["13000","13330","33220","33422","33444"],"solucao":[2,0,3,1,4]},{"fase":14,"dificuldade":"Fácil","tamanho":5,"regioes":["20014","20114","22334","33344","33444"],"solucao":[1,3,0,2,4]},{"fase":15,"dificuldade":"Fácil","tamanho":5,"regioes":["00001","00011","20223","22243","24443"],"solucao":[1,3,0,4,2]},{"fase":16,"dificuldade":"Fácil","tamanho":5,"regioes":["00000","13000","13002","33332","44442"],"solucao":[2,0,4,1,3]},{"fase":17,"dificuldade":"Fácil","tamanho":5,"regioes":["22011","22111","24133","44433","44444"],"solucao":[2,4,0,3,1]},{"fase":18,"dificuldade":"Fácil","tamanho":5,"regioes":["00111","30111","31112","33142","33144"],"solucao":[0,2,4,1,3]},{"fase":19,"dificuldade":"Fácil","tamanho":5,"regioes":["00011","22231","32231","33331","44333"],"solucao":[2,4,1,3,0]},{"fase":20,"dificuldade":"Fácil","tamanho":5,"regioes":["11100","11222","11224","33444","44444"],"solucao":[4,1,3,0,2]},{"fase":21,"dificuldade":"Fácil","tamanho":5,"regioes":["00022","01112","11422","13422","13444"],"solucao":[0,2,4,1,3]},{"fase":22,"dificuldade":"Fácil","tamanho":5,"regioes":["00000","00100","11112","13322","33344"],"solucao":[0,2,4,1,3]},{"fase":23,"dificuldade":"Fácil","tamanho":5,"regioes":["20011","22011","22044","22334","22234"],"solucao":[1,3,0,2,4]},{"fase":24,"dificuldade":"Fácil","tamanho":5,"regioes":["11302","11332","11322","43322","43222"],"solucao":[3,1,4,2,0]},{"fase":25,"dificuldade":"Fácil","tamanho":5,"regioes":["00111","22211","24213","24113","24444"],"solucao":[1,3,0,4,2]},{"fase":26,"dificuldade":"Fácil","tamanho":5,"regioes":["00000","22111","22333","43333","43333"],"solucao":[2,4,1,3,0]},{"fase":27,"dificuldade":"Fácil","tamanho":5,"regioes":["11000","11110","24000","44333","44433"],"solucao":[4,2,0,3,1]},{"fase":28,"dificuldade":"Fácil","tamanho":5,"regioes":["00011","00011","02011","22243","24443"],"solucao":[0,3,1,4,2]},{"fase":29,"dificuldade":"Fácil","tamanho":5,"regioes":["11103","11203","13233","13333","44443"],"solucao":[3,0,2,4,1]},{"fase":30,"dificuldade":"Fácil","tamanho":5,"regioes":["11100","12133","42233","42233","44233"],"solucao":[3,0,2,4,1]},{"fase":31,"dificuldade":"Normal","tamanho":7,"regioes":["0000011","0000111","0020011","0222333","0002334","5053334","5556633"],"solucao":[1,5,2,4,6,0,3]},{"fase":32,"dificuldade":"Normal","tamanho":7,"regioes":["0002222","1022255","1003225","0043255","4442225","4552555","4455566"],"solucao":[2,0,5,3,1,4,6]},{"fase":33,"dificuldade":"Normal","tamanho":7,"regioes":["2222000","1112220","1311220","1312220","1333440","3335540","6666644"],"solucao":[6,2,4,1,5,3,0]},{"fase":34,"dificuldade":"Normal","tamanho":7,"regioes":["0000012","0001112","0111222","0031224","3333524","3663526","3666666"],"solucao":[0,3,5,2,6,4,1]},{"fase":35,"dificuldade":"Normal","tamanho":7,"regioes":["1111000","3111002","3111112","3313222","4333332","4355532","6655555"],"solucao":[5,2,6,3,0,4,1]},{"fase":36,"dificuldade":"Normal","tamanho":7,"regioes":["1133330","1113330","2411333","2455355","4455555","4555655","6666655"],"solucao":[6,2,0,4,1,5,3]},{"fase":37,"dificuldade":"Normal","tamanho":7,"regioes":["4444200","4114200","1144240","3144444","3114444","6111145","6611445"],"solucao":[5,2,4,0,3,6,1]},{"fase":38,"dificuldade":"Normal","tamanho":7,"regioes":["1000244","1120224","3322224","3222544","3335544","3635545","6666555"],"solucao":[3,1,5,0,6,4,2]},{"fase":39,"dificuldade":"Normal","tamanho":7,"regioes":["0000022","1100002","5000002","5503322","5556644","5555646","5555666"],"solucao":[2,0,6,3,5,1,4]},{"fase":40,"dificuldade":"Normal","tamanho":7,"regioes":["1110022","1112222","1113252","1443255","1452255","1455555","6655555"],"solucao":[4,2,6,3,1,5,0]},{"fase":41,"dificuldade":"Normal","tamanho":7,"regioes":["1002222","1022222","3032242","3335542","3555546","3355666","3555566"],"solucao":[2,0,4,1,5,3,6]},{"fase":42,"dificuldade":"Normal","tamanho":7,"regioes":["0000011","2222213","5552233","5442433","5444466","5454446","5555666"],"solucao":[1,5,3,6,2,0,4]},{"fase":43,"dificuldade":"Normal","tamanho":7,"regioes":["1111000","1100020","3130420","3334444","3533444","3555454","6555555"],"solucao":[4,1,5,2,6,3,0]},{"fase":44,"dificuldade":"Normal","tamanho":7,"regioes":["3300122","3331122","3433222","3444444","6644455","6646555","6666666"],"solucao":[2,4,6,0,3,5,1]},{"fase":45,"dificuldade":"Normal","tamanho":7,"regioes":["3311000","3311100","3331200","3441455","3344445","6336645","6666655"],"solucao":[5,2,4,0,3,6,1]},{"fase":46,"dificuldade":"Normal","tamanho":7,"regioes":["2222200","1222200","1112220","5312200","5312400","5552466","5222446"],"solucao":[5,0,3,1,4,2,6]},{"fase":47,"dificuldade":"Normal","tamanho":7,"regioes":["2200011","2221011","2421111","2441311","4444511","4445511","4444556"],"solucao":[2,5,0,4,1,3,6]},{"fase":48,"dificuldade":"Normal","tamanho":7,"regioes":["0055552","3111152","3333352","3363555","3466655","6465655","6665555"],"solucao":[0,4,6,3,1,5,2]},{"fase":49,"dificuldade":"Normal","tamanho":7,"regioes":["0000000","1055000","1055200","1355222","3355524","5556664","5555566"],"solucao":[3,0,4,1,6,2,5]},{"fase":50,"dificuldade":"Normal","tamanho":7,"regioes":["1110002","1166022","6666022","6336222","6662224","6564444","5566444"],"solucao":[4,0,5,2,6,1,3]},{"fase":51,"dificuldade":"Normal","tamanho":7,"regioes":["2222303","1123303","4223333","4263353","4465553","4665655","6666655"],"solucao":[5,0,2,4,1,6,3]},{"fase":52,"dificuldade":"Normal","tamanho":7,"regioes":["4000111","4211111","4266133","4261113","4465133","6465533","6665333"],"solucao":[3,5,1,6,0,4,2]},{"fase":53,"dificuldade":"Normal","tamanho":7,"regioes":["3002221","3332221","6322222","6322444","6224455","6626655","6666665"],"solucao":[2,6,4,1,3,5,0]},{"fase":54,"dificuldade":"Normal","tamanho":7,"regioes":["1100222","1120222","2222222","6222533","6224553","6264553","6664555"],"solucao":[2,0,4,6,3,5,1]},{"fase":55,"dificuldade":"Normal","tamanho":7,"regioes":["2200222","2202211","2202221","3222211","3332264","3555564","3356664"],"solucao":[2,5,3,0,6,1,4]},{"fase":56,"dificuldade":"Normal","tamanho":7,"regioes":["0001222","0111112","0312212","3322222","3344522","3555552","5555662"],"solucao":[2,4,6,0,3,1,5]},{"fase":57,"dificuldade":"Normal","tamanho":7,"regioes":["1111100","1111110","1221000","1241330","4444430","4444335","6633335"],"solucao":[5,3,1,4,2,6,0]},{"fase":58,"dificuldade":"Normal","tamanho":7,"regioes":["0000000","0020011","0022011","0222231","4226631","4554661","4444666"],"solucao":[1,6,3,5,0,2,4]},{"fase":59,"dificuldade":"Normal","tamanho":7,"regioes":["3311000","3311111","2333333","2433233","2433233","2255266","2222226"],"solucao":[4,2,0,5,1,3,6]},{"fase":60,"dificuldade":"Normal","tamanho":7,"regioes":["0000000","0000001","0042011","0442031","0444531","0664541","0064441"],"solucao":[0,6,3,5,1,4,2]},{"fase":61,"dificuldade":"Difícil","tamanho":9,"regioes":["222222200","211110007","226610777","222633347","266633447","266553477","266655577","222665557","666688557"],"solucao":[7,2,0,4,6,3,1,8,5]},{"fase":62,"dificuldade":"Difícil","tamanho":9,"regioes":["155550422","115330422","555334422","533334444","533777774","563377777","566378778","667778778","667778888"],"solucao":[5,1,7,3,8,0,2,4,6]},{"fase":63,"dificuldade":"Difícil","tamanho":9,"regioes":["111000022","111100002","111102022","314122222","364444242","664554244","666554444","886655477","885557777"],"solucao":[6,3,5,0,7,4,2,8,1]},{"fase":64,"dificuldade":"Difícil","tamanho":9,"regioes":["600000211","632222221","633322222","633332442","666633442","657633422","757633444","777633444","788666664"],"solucao":[5,8,6,4,7,1,3,0,2]},{"fase":65,"dificuldade":"Difícil","tamanho":9,"regioes":["333330011","323233313","323222333","322233333","462236353","463336553","463666555","466685587","448888887"],"solucao":[5,7,1,4,0,6,3,8,2]},{"fase":66,"dificuldade":"Difícil","tamanho":9,"regioes":["200000001","222220001","220000405","223040405","333344405","336334455","366344485","363377885","666668885"],"solucao":[3,8,0,2,5,7,1,4,6]},{"fase":67,"dificuldade":"Difícil","tamanho":9,"regioes":["220000111","200111161","222211361","255111366","554416666","511116888","877886688","887888688","888888888"],"solucao":[4,8,1,6,3,0,5,2,7]},{"fase":68,"dificuldade":"Difícil","tamanho":9,"regioes":["333000000","133000000","113000020","133300022","446333322","486333555","486663555","885566577","888555555"],"solucao":[5,0,7,3,1,6,4,8,2]},{"fase":69,"dificuldade":"Difícil","tamanho":9,"regioes":["442022221","452022221","452222231","455553331","444453331","455555311","555553366","755555568","777555888"],"solucao":[3,8,2,5,1,4,7,0,6]},{"fase":70,"dificuldade":"Difícil","tamanho":9,"regioes":["444100022","451102022","455552223","445555523","745775522","775575556","777777666","777777668","777776688"],"solucao":[4,2,5,8,1,3,6,0,7]},{"fase":71,"dificuldade":"Difícil","tamanho":9,"regioes":["111111100","111111175","211111775","213331775","273447775","677777775","666777775","677777777","666677888"],"solucao":[7,5,0,2,4,8,1,3,6]},{"fase":72,"dificuldade":"Difícil","tamanho":9,"regioes":["225505555","255505115","222555315","222275311","422275551","422275111","427775166","887755555","888855555"],"solucao":[4,7,2,6,0,5,8,3,1]},{"fase":73,"dificuldade":"Difícil","tamanho":9,"regioes":["122330044","122333447","222344447","333333347","553555347","555556777","555656677","656666777","666777788"],"solucao":[5,0,2,4,7,1,3,6,8]},{"fase":74,"dificuldade":"Difícil","tamanho":9,"regioes":["111000333","111203333","221200003","222233333","242223883","255588886","228888786","277778788","222277788"],"solucao":[5,2,0,6,1,3,8,4,7]},{"fase":75,"dificuldade":"Difícil","tamanho":9,"regioes":["000000111","004444441","322477441","327777744","328774444","888744455","668777445","688777745","888874445"],"solucao":[4,8,2,0,5,7,1,6,3]},{"fase":76,"dificuldade":"Difícil","tamanho":9,"regioes":["100122222","111111112","333141222","334141111","334441414","335544444","333566644","338887744","888888844"],"solucao":[1,5,7,0,8,2,4,6,3]},{"fase":77,"dificuldade":"Difícil","tamanho":9,"regioes":["001111113","551211313","511233333","555533373","555334373","583334377","886667377","866677777","888877777"],"solucao":[1,7,3,8,5,0,4,6,2]},{"fase":78,"dificuldade":"Difícil","tamanho":9,"regioes":["111000000","111102000","100002220","103000000","113005554","111105444","155555566","155875777","188877777"],"solucao":[3,0,6,2,8,5,7,4,1]},{"fase":79,"dificuldade":"Difícil","tamanho":9,"regioes":["333004122","333304122","337304422","737704424","777774444","777554848","776655888","777685888","777788888"],"solucao":[3,6,8,1,7,4,2,0,5]},{"fase":80,"dificuldade":"Difícil","tamanho":9,"regioes":["222222000","111122230","171112230","771112233","741722653","741766656","771768666","777788888","777888888"],"solucao":[6,2,5,8,1,7,4,0,3]},{"fase":81,"dificuldade":"Difícil","tamanho":9,"regioes":["000000001","203330331","203333333","443333553","444333353","443335553","744365555","774466855","766666855"],"solucao":[3,8,0,5,2,7,4,1,6]},{"fase":82,"dificuldade":"Difícil","tamanho":9,"regioes":["111100066","152335006","552335406","555335446","575555466","577558446","577788846","777777888","777777788"],"solucao":[5,0,2,4,6,3,8,1,7]},{"fase":83,"dificuldade":"Difícil","tamanho":9,"regioes":["111112200","122212222","222222772","444332772","454452277","555555277","555665577","885888777","888888887"],"solucao":[7,0,8,4,2,5,3,6,1]},{"fase":84,"dificuldade":"Difícil","tamanho":9,"regioes":["100022333","112222223","142423333","442433333","444444733","644555773","644777733","444777777","444448877"],"solucao":[3,1,4,7,2,5,0,8,6]},{"fase":85,"dificuldade":"Difícil","tamanho":9,"regioes":["200222113","222222213","222422233","222452233","224455553","224445533","224645333","724665555","724445885"],"solucao":[1,7,4,8,2,5,3,0,6]},{"fase":86,"dificuldade":"Difícil","tamanho":9,"regioes":["333333000","331333322","351113422","354443442","554444444","554444446","584447746","584847444","588888444"],"solucao":[6,2,7,0,4,1,8,5,3]},{"fase":87,"dificuldade":"Difícil","tamanho":9,"regioes":["222211400","252111444","252514444","755513348","755118848","775668888","777766688","777777668","777778888"],"solucao":[8,3,0,5,7,2,4,1,6]},{"fase":88,"dificuldade":"Difícil","tamanho":9,"regioes":["111111100","114113000","114113002","114433302","444432222","433332527","666333577","677377777","677778877"],"solucao":[7,3,8,4,1,6,0,2,5]},{"fase":89,"dificuldade":"Difícil","tamanho":9,"regioes":["222203331","222203111","222553114","222253554","222255544","255554444","666654447","555555547","555885555"],"solucao":[4,6,1,5,7,2,0,8,3]},{"fase":90,"dificuldade":"Difícil","tamanho":9,"regioes":["000000000","002200011","442200000","442233000","544260006","546666006","846666066","844776066","884766666"],"solucao":[6,8,3,5,2,0,7,4,1]}];
+
+        var CORES = [
+          "#ffd93d", "#6bcbef", "#ff9fb2", "#95d5a2", "#c3a6ff",
+          "#ffb26b", "#7fe0d4", "#f7a8e0", "#b8c7ff"
+        ];
+        var TOTAL_FASES = FASES.length; /* 90 */
+        var NIVEIS = [
+          { nome: "Fácil",   detalhe: "5×5 · fases 1 a 30",   cor: "#95d5a2", de: 1,  ate: 30 },
+          { nome: "Normal",  detalhe: "7×7 · fases 31 a 60",  cor: "#6bcbef", de: 31, ate: 60 },
+          { nome: "Difícil", detalhe: "9×9 · fases 61 a 90",  cor: "#ff9fb2", de: 61, ate: 90 }
+        ];
+
+        var CHAVE_PROGRESSO = "meowdoku.progresso.v1";
+        var CHAVE_FOTO = "meowdoku.foto.v1";
+        var CHAVE_NOME = "meowdoku.nome.v1";
+
+        /* ---------- Peça padrão: gato desenhado em SVG ---------- */
+        function gatoSVG() {
+          return '<svg viewBox="0 0 100 100" role="img" aria-label="Gato">' +
+            '<path d="M22 38 L16 12 L42 26 Z" fill="#f59e42"/>' +
+            '<path d="M78 38 L84 12 L58 26 Z" fill="#f59e42"/>' +
+            '<path d="M25 33 L21 19 L36 27 Z" fill="#ffc4d1"/>' +
+            '<path d="M75 33 L79 19 L64 27 Z" fill="#ffc4d1"/>' +
+            '<circle cx="50" cy="56" r="34" fill="#ffa94d"/>' +
+            '<path d="M38 26 q3 6 0 11 M50 23 q3 6 0 11 M62 26 q3 6 0 11" stroke="#e07f2e" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+            '<circle cx="38" cy="54" r="4.5" fill="#2b2350"/>' +
+            '<circle cx="62" cy="54" r="4.5" fill="#2b2350"/>' +
+            '<path d="M46 64 h8 l-4 5 z" fill="#e5638c"/>' +
+            '<path d="M50 69 q0 5 -6 5 M50 69 q0 5 6 5" stroke="#2b2350" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+            '<path d="M14 60 h16 M16 70 l15 -3 M86 60 H70 M84 70 l-15 -3" stroke="#2b2350" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>' +
+            '<circle cx="30" cy="66" r="5" fill="#ffb3c2" opacity=".8"/>' +
+            '<circle cx="70" cy="66" r="5" fill="#ffb3c2" opacity=".8"/>' +
+            '</svg>';
+        }
+        function xSVG() {
+          return '<svg class="mk-x" viewBox="0 0 24 24" aria-hidden="true">' +
+            '<path d="M5 5 L19 19 M19 5 L5 19" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" fill="none"/></svg>';
+        }
+        function coracaoSVG(perdido) {
+          return '<svg viewBox="0 0 24 24" class="' + (perdido ? "mk-heart-lost" : "") + '" aria-hidden="true">' +
+            '<path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.4 5c3.4 0 5.3 3.6 3.6 6.7C19.5 16.1 12 21 12 21z" ' +
+            'fill="#ff5a76" transform="scale(.92) translate(1,0)"/></svg>';
+        }
+        function cadeadoSVG() {
+          return '<svg class="mk-lock" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4">' +
+            '<rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor" stroke="none"/>' +
+            '<path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+        }
+        function checkSVG() {
+          return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M4 12.5 L9.5 18 L20 6"/></svg>';
+        }
+
+        /* ---------- Estado salvo no navegador ---------- */
+        function lerJSON(chave, padrao) {
+          try {
+            var bruto = window.localStorage.getItem(chave);
+            return bruto ? JSON.parse(bruto) : padrao;
+          } catch (e) { return padrao; }
+        }
+        function salvar(chave, valor) {
+          try { window.localStorage.setItem(chave, valor); } catch (e) { /* sem espaço/permissão: segue sem salvar */ }
+        }
+        function apagar(chave) {
+          try { window.localStorage.removeItem(chave); } catch (e) {}
+        }
+
+        var progresso = lerJSON(CHAVE_PROGRESSO, { desbloqueada: 1, concluidas: [] });
+        if (!progresso || typeof progresso.desbloqueada !== "number" || !Array.isArray(progresso.concluidas)) {
+          progresso = { desbloqueada: 1, concluidas: [] };
+        }
+        progresso.concluidas = progresso.concluidas.filter(function (n, i, lista) {
+          return Number.isInteger(n) && n >= 1 && n <= TOTAL_FASES && lista.indexOf(n) === i;
+        });
+        progresso.desbloqueada = Math.min(TOTAL_FASES, Math.max(1, progresso.desbloqueada));
+        progresso.concluidas.forEach(function (n) {
+          if (n < TOTAL_FASES && progresso.desbloqueada < n + 1) progresso.desbloqueada = n + 1;
+        });
+        var foto = null;
+        try { foto = window.localStorage.getItem(CHAVE_FOTO); } catch (e) { foto = null; }
+        if (foto && foto.indexOf("data:image/") !== 0) foto = null;
+        var nomeUsuario = "";
+        try { nomeUsuario = (window.localStorage.getItem(CHAVE_NOME) || "").trim().slice(0, 40); } catch (e) { nomeUsuario = ""; }
+
+        function salvarProgresso() { salvar(CHAVE_PROGRESSO, JSON.stringify(progresso)); }
+        function faseConcluida(n) { return progresso.concluidas.indexOf(n) !== -1; }
+        function faseLiberada(n) { return n <= progresso.desbloqueada; }
+        function proximaFaseParaJogar() {
+          for (var n = 1; n <= TOTAL_FASES; n++) {
+            if (faseLiberada(n) && !faseConcluida(n)) return n;
+          }
+          return TOTAL_FASES;
+        }
+
+        /* ---------- Elementos ---------- */
+        function $(id) { return document.getElementById(id); }
+        var telaMapa = $("mk-screen-map"), telaJogo = $("mk-screen-game");
+        var overlay = $("mk-overlay");
+
+        /* ---------- Peça (foto ou gato) ---------- */
+        function pecaHTML() {
+          if (foto) return '<img src="' + foto + '" alt="" draggable="false" />';
+          return gatoSVG();
+        }
+        /* Avatar acima do título: a foto escolhida, ou a inicial do nome. */
+        function inicialDoNome() {
+          var limpo = nomeUsuario.trim();
+          return limpo ? Array.from(limpo)[0].toUpperCase() : "?";
+        }
+        function atualizarAvatar() {
+          var conteudo = $("mk-avatar-conteudo");
+          if (foto) {
+            conteudo.innerHTML = '<img src="' + foto + '" alt="" draggable="false" />';
+          } else {
+            conteudo.textContent = inicialDoNome();
+          }
+          $("mk-avatar").setAttribute("aria-label",
+            nomeUsuario ? "Avatar de " + nomeUsuario + ". Editar seu nome" : "Editar seu nome");
+        }
+        function atualizarPreviewPeca() {
+          $("mk-piece-preview").innerHTML = pecaHTML();
+          $("mk-btn-cat").classList.toggle("mk-hidden", !foto);
+          $("mk-piece-sub").textContent = foto
+            ? "Sua foto é a peça do tabuleiro. Pode trocar por outra quando quiser."
+            : "Hoje quem se esconde no tabuleiro é o gato. Quer trocar por uma foto sua?";
+          atualizarAvatar();
+        }
+
+        var entradaArquivo = $("mk-file");
+        function pedirFoto() { entradaArquivo.click(); }
+        $("mk-btn-photo").addEventListener("click", pedirFoto);
+        $("mk-btn-photo-game").addEventListener("click", pedirFoto);
+        $("mk-btn-cat").addEventListener("click", function () {
+          foto = null;
+          apagar(CHAVE_FOTO);
+          atualizarPreviewPeca();
+          redesenharPecas();
+        });
+
+        entradaArquivo.addEventListener("change", function () {
+          var arquivo = entradaArquivo.files && entradaArquivo.files[0];
+          entradaArquivo.value = "";
+          if (!arquivo) return;
+          var url = URL.createObjectURL(arquivo);
+          var img = new Image();
+          img.onload = function () {
+            URL.revokeObjectURL(url);
+            /* Recorta o quadrado central e comprime para caber no navegador. */
+            var lado = Math.min(img.naturalWidth, img.naturalHeight);
+            var canvas = document.createElement("canvas");
+            canvas.width = 256; canvas.height = 256;
+            var ctx = canvas.getContext("2d");
+            ctx.drawImage(img,
+              (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado,
+              0, 0, 256, 256);
+            foto = canvas.toDataURL("image/jpeg", 0.85);
+            salvar(CHAVE_FOTO, foto);
+            atualizarPreviewPeca();
+            redesenharPecas();
+          };
+          img.onerror = function () { URL.revokeObjectURL(url); };
+          img.src = url;
+        });
+
+        /* ---------- Mapa de fases ---------- */
+        function renderizarMapa() {
+          var feitas = progresso.concluidas.length;
+          $("mk-progress-text").textContent = feitas + " de " + TOTAL_FASES + " fases";
+          $("mk-progress-fill").style.width = (feitas / TOTAL_FASES * 100) + "%";
+          $("mk-progress-bar").setAttribute("aria-valuemax", String(TOTAL_FASES));
+          $("mk-progress-bar").setAttribute("aria-valuenow", String(feitas));
+
+          var alvo = proximaFaseParaJogar();
+          $("mk-btn-continue").textContent = feitas === TOTAL_FASES
+            ? "Você zerou o jogo! Jogar a fase " + TOTAL_FASES + " de novo"
+            : (feitas === 0 && progresso.desbloqueada === 1 ? "Jogar fase 1" : "Continuar na fase " + alvo);
+
+          var html = "";
+          NIVEIS.forEach(function (nivel) {
+            var feitasNivel = 0;
+            for (var k = nivel.de; k <= nivel.ate; k++) if (faseConcluida(k)) feitasNivel++;
+            html += '<div class="mk-level">' +
+              '<div class="mk-level-head">' +
+              '<span class="mk-level-dot" style="background:' + nivel.cor + '"></span>' +
+              "<h2>" + nivel.nome + "</h2><span>" + nivel.detalhe + "</span>" +
+              "<span>" + feitasNivel + "/" + (nivel.ate - nivel.de + 1) + "</span></div>" +
+              '<div class="mk-phases">';
+            for (var n = nivel.de; n <= nivel.ate; n++) {
+              var liberada = faseLiberada(n), feita = faseConcluida(n);
+              var classes = "mk-phase" + (feita ? " mk-done" : "") +
+                (!liberada ? " mk-locked" : "") +
+                (liberada && !feita && n === alvo ? " mk-current" : "");
+              var rotulo = "Fase " + n + ", " + nivel.nome +
+                (feita ? ", concluída" : liberada ? "" : ", bloqueada. Vença a fase anterior para liberar");
+              html += '<button type="button" class="' + classes + '" data-fase="' + n + '"' +
+                (liberada ? "" : " disabled") + ' aria-label="' + rotulo + '">' +
+                (liberada ? String(n) : cadeadoSVG()) +
+                (feita ? '<span class="mk-badge">' + checkSVG() + "</span>" : "") +
+                "</button>";
+            }
+            html += "</div></div>";
+          });
+          $("mk-levels").innerHTML = html;
+
+          var botoes = $("mk-levels").querySelectorAll("[data-fase]");
+          Array.prototype.forEach.call(botoes, function (b) {
+            b.addEventListener("click", function () { abrirFase(Number(b.getAttribute("data-fase"))); });
+          });
+        }
+
+        $("mk-btn-continue").addEventListener("click", function () {
+          abrirFase(proximaFaseParaJogar());
+        });
+
+        /* ---------- Jogo ---------- */
+        var faseAtual = null;      /* objeto da fase aberta */
+        var grade = [];            /* 0 vazio, 1 ✕, 2 peça */
+        var vidas = 3;
+        var encerrado = false;
+        var celulas = [];          /* botões do tabuleiro */
+
+        function mostrarMapa() {
+          telaJogo.classList.add("mk-hidden");
+          telaMapa.classList.remove("mk-hidden");
+          fecharModal();
+          renderizarMapa();
+          window.scrollTo(0, 0);
+        }
+        function mostrarJogo() {
+          telaMapa.classList.add("mk-hidden");
+          telaJogo.classList.remove("mk-hidden");
+          window.scrollTo(0, 0);
+        }
+
+        function abrirFase(n) {
+          faseAtual = FASES[n - 1];
+          reiniciar();
+          mostrarJogo();
+        }
+
+        function reiniciar() {
+          var tam = faseAtual.tamanho;
+          grade = [];
+          for (var i = 0; i < tam * tam; i++) grade.push(0);
+          vidas = 3;
+          encerrado = false;
+          fecharModal();
+          $("mk-game-title").textContent = "Fase " + faseAtual.fase;
+          $("mk-game-subtitle").textContent = faseAtual.dificuldade + " · " + tam + "×" + tam;
+          montarTabuleiro();
+          atualizarHUD();
+          definirStatus("Toque numa casa: ✕, depois a peça. Uma por linha, coluna e cor.", "");
+        }
+
+        function regiaoDe(linha, coluna) {
+          return faseAtual.regioes[linha].charAt(coluna);
+        }
+
+        function montarTabuleiro() {
+          var tam = faseAtual.tamanho;
+          var tabuleiro = $("mk-board");
+          /* Linhas e colunas travadas na mesma medida: todos os
+             quadrados exatamente do mesmo tamanho. */
+          tabuleiro.style.gridTemplateColumns = "repeat(" + tam + ", minmax(0, 1fr))";
+          tabuleiro.style.gridTemplateRows = "repeat(" + tam + ", minmax(0, 1fr))";
+          tabuleiro.innerHTML = "";
+          celulas = [];
+
+          for (var l = 0; l < tam; l++) {
+            for (var c = 0; c < tam; c++) {
+              (function (linha, coluna) {
+                var regiao = regiaoDe(linha, coluna);
+                var btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "mk-cell";
+                btn.setAttribute("role", "gridcell");
+                btn.style.background = CORES[Number(regiao) % CORES.length];
+                /* Borda grossa onde a região muda; fina dentro da região. */
+                var grossa = "3px solid var(--mk-board-edge)";
+                var fina = "1px solid rgba(43,35,80,.18)";
+                btn.style.borderTop = (linha === 0 || regiaoDe(linha - 1, coluna) !== regiao) ? grossa : fina;
+                btn.style.borderLeft = (coluna === 0 || regiaoDe(linha, coluna - 1) !== regiao) ? grossa : fina;
+                btn.style.borderRight = (coluna === tam - 1 || regiaoDe(linha, coluna + 1) !== regiao) ? grossa : fina;
+                btn.style.borderBottom = (linha === tam - 1 || regiaoDe(linha + 1, coluna) !== regiao) ? grossa : fina;
+                btn.addEventListener("click", function () { tocar(linha, coluna); });
+                tabuleiro.appendChild(btn);
+                celulas.push(btn);
+              })(l, c);
+            }
+          }
+          redesenharPecas();
+        }
+
+        function pecasColocadas() {
+          var lista = [], tam = faseAtual.tamanho;
+          for (var l = 0; l < tam; l++) {
+            for (var c = 0; c < tam; c++) {
+              if (grade[l * tam + c] === 2) lista.push({ l: l, c: c });
+            }
+          }
+          return lista;
+        }
+
+        /* Conflito: mesma linha, coluna ou região, ou encostando
+           (inclusive na diagonal). */
+        function conflitos() {
+          var pecas = pecasColocadas(), tam = faseAtual.tamanho, marcadas = {};
+          for (var i = 0; i < pecas.length; i++) {
+            for (var j = i + 1; j < pecas.length; j++) {
+              var a = pecas[i], b = pecas[j];
+              var conflito =
+                a.l === b.l || a.c === b.c ||
+                regiaoDe(a.l, a.c) === regiaoDe(b.l, b.c) ||
+                (Math.abs(a.l - b.l) <= 1 && Math.abs(a.c - b.c) <= 1);
+              if (conflito) {
+                marcadas[a.l * tam + a.c] = true;
+                marcadas[b.l * tam + b.c] = true;
+              }
+            }
+          }
+          return marcadas;
+        }
+
+        /* Casa certa é a da solução da fase. Peça fora dela é erro
+           imediato, mesmo que ainda não brigue com nenhuma outra. */
+        function casaCerta(linha, coluna) {
+          return faseAtual.solucao[linha] === coluna;
+        }
+        function pecasErradas() {
+          var marcadas = {}, tam = faseAtual.tamanho;
+          pecasColocadas().forEach(function (p) {
+            if (!casaCerta(p.l, p.c)) marcadas[p.l * tam + p.c] = true;
+          });
+          return marcadas;
+        }
+
+        function redesenharPecas() {
+          if (!faseAtual) return;
+          var tam = faseAtual.tamanho;
+          var emConflito = conflitos();
+          var erradas = pecasErradas();
+          for (var l = 0; l < tam; l++) {
+            for (var c = 0; c < tam; c++) {
+              var idx = l * tam + c, btn = celulas[idx];
+              if (!btn) continue;
+              var estado = grade[idx];
+              /* Vermelho tanto para casa errada quanto para conflito. */
+              btn.classList.toggle("mk-conflict", !!(emConflito[idx] || erradas[idx]));
+              btn.innerHTML =
+                estado === 1 ? xSVG() :
+                estado === 2 ? '<span class="mk-piece">' + pecaHTML() + "</span>" : "";
+              btn.setAttribute("aria-label",
+                "Linha " + (l + 1) + ", coluna " + (c + 1) + ": " +
+                (estado === 1 ? "marcado com X" :
+                 estado === 2 ? (foto ? "sua foto" : "gato") +
+                   (erradas[idx] ? ", em casa errada" : emConflito[idx] ? ", em conflito" : "") :
+                 "vazio"));
+            }
+          }
+          atualizarHUD();
+        }
+
+        function atualizarHUD() {
+          if (!faseAtual) return;
+          var html = "";
+          for (var i = 0; i < 3; i++) html += coracaoSVG(i >= vidas);
+          $("mk-lives").innerHTML = html;
+          $("mk-lives").setAttribute("aria-label", vidas + (vidas === 1 ? " vida restante" : " vidas restantes"));
+          $("mk-count").textContent = pecasColocadas().length + "/" + faseAtual.tamanho;
+        }
+
+        function definirStatus(texto, tipo) {
+          var el = $("mk-status");
+          el.textContent = texto;
+          el.className = "mk-status" + (tipo ? " mk-status-" + tipo : "");
+        }
+
+        function tocar(linha, coluna) {
+          if (encerrado) return;
+          var tam = faseAtual.tamanho, idx = linha * tam + coluna;
+          grade[idx] = (grade[idx] + 1) % 3; /* vazio -> ✕ -> peça -> vazio */
+
+          if (grade[idx] === 2) {
+            var emConflito = conflitos();
+            var errada = !casaCerta(linha, coluna);
+            redesenharPecas();
+            if (errada) {
+              /* Casa errada tira 1 vida na hora, com ou sem conflito —
+                 e só 1, mesmo se também estiver brigando com outra. */
+              vidas--;
+              atualizarHUD();
+              if (vidas <= 0) {
+                encerrado = true;
+                definirStatus("Sem vidas! As peças em casa errada ficaram vermelhas.", "bad");
+                setTimeout(mostrarDerrota, 700);
+              } else if (emConflito[idx]) {
+                definirStatus("Ops, casa errada e em conflito! Você perdeu 1 vida.", "bad");
+              } else {
+                definirStatus("Ops, essa não é a casa certa! Você perdeu 1 vida.", "bad");
+              }
+              return;
+            }
+            /* Casa certa nunca perde vida. Se ela briga com alguma peça,
+               a errada é a outra, que já custou a vida dela. */
+            if (pecasColocadas().length === tam &&
+                Object.keys(emConflito).length === 0 &&
+                Object.keys(pecasErradas()).length === 0) {
+              vencer();
+              return;
+            }
+            if (emConflito[idx]) {
+              definirStatus("Essa casa está certa, mas briga com uma peça vermelha — tire a outra.", "bad");
+            } else if (Object.keys(pecasErradas()).length > 0) {
+              definirStatus("Boa, essa está certa! Ainda há peça vermelha para tirar.", "good");
+            } else {
+              definirStatus("Boa! Continue: uma peça por linha, coluna e cor.", "good");
+            }
+          } else {
+            /* Marcar ✕ ou retirar a peça não perde vida — e retirar
+               uma peça errada também não devolve a vida perdida. */
+            redesenharPecas();
+            if (Object.keys(pecasErradas()).length > 0) {
+              definirStatus("Ainda há peça em casa errada, em vermelho. Tire ela para continuar.", "bad");
+            } else if (Object.keys(conflitos()).length === 0) {
+              definirStatus("Toque numa casa: ✕, depois a peça. Uma por linha, coluna e cor.", "");
+            }
+          }
+        }
+
+        function vencer() {
+          encerrado = true;
+          var n = faseAtual.fase;
+          if (!faseConcluida(n)) progresso.concluidas.push(n);
+          if (n < TOTAL_FASES && progresso.desbloqueada < n + 1) progresso.desbloqueada = n + 1;
+          salvarProgresso();
+          definirStatus("Perfeito! Todas as peças no lugar, sem encostar.", "good");
+          setTimeout(function () { mostrarVitoria(n); }, 450);
+        }
+
+        /* ---------- Modal ---------- */
+        var acaoModalPrincipal = null;
+        function abrirModal(titulo, texto, rotuloPrincipal, acao, comConfete) {
+          $("mk-modal-piece").innerHTML = pecaHTML();
+          $("mk-modal-title").textContent = titulo;
+          $("mk-modal-text").textContent = texto;
+          var btn = $("mk-btn-modal-main");
+          btn.textContent = rotuloPrincipal;
+          acaoModalPrincipal = acao;
+          var confete = $("mk-confetti");
+          confete.innerHTML = "";
+          if (comConfete) {
+            for (var i = 0; i < 42; i++) {
+              var pedaco = document.createElement("i");
+              pedaco.style.left = Math.random() * 100 + "%";
+              pedaco.style.background = CORES[i % CORES.length];
+              pedaco.style.animationDelay = (Math.random() * 0.5) + "s";
+              pedaco.style.transform = "rotate(" + Math.random() * 180 + "deg)";
+              confete.appendChild(pedaco);
+            }
+          }
+          overlay.classList.remove("mk-hidden");
+          btn.focus();
+        }
+        function fecharModal() { overlay.classList.add("mk-hidden"); }
+
+        function mostrarVitoria(n) {
+          if (n >= TOTAL_FASES) {
+            abrirModal("Você zerou o “Cadê Minha Foto?”!",
+              "Todas as " + TOTAL_FASES + " fases vencidas. Pode rejogar qualquer fase quando quiser.",
+              "Voltar às fases", mostrarMapa, true);
+          } else {
+            abrirModal("Fase " + n + " vencida!",
+              "A fase " + (n + 1) + " foi liberada. Bora continuar?",
+              "Próxima fase", function () { abrirFase(n + 1); }, true);
+          }
+        }
+        function mostrarDerrota() {
+          abrirModal("Acabaram as vidas",
+            "Três casas erradas na fase " + faseAtual.fase + ". Respire, olhe as cores e tente de novo.",
+            "Tentar de novo", reiniciar, false);
+        }
+
+        $("mk-btn-modal-main").addEventListener("click", function () {
+          fecharModal();
+          if (acaoModalPrincipal) acaoModalPrincipal();
+        });
+        $("mk-btn-modal-map").addEventListener("click", mostrarMapa);
+        $("mk-btn-back").addEventListener("click", mostrarMapa);
+        $("mk-btn-back-2").addEventListener("click", mostrarMapa);
+        $("mk-btn-restart").addEventListener("click", reiniciar);
+
+        /* ---------- Nome do usuário ---------- */
+        var nomeOverlay = $("mk-name-overlay");
+        var nomeInput = $("mk-name-input");
+        function abrirModalNome(editando) {
+          $("mk-name-title").textContent = editando ? "Editar seu nome" : "Como você se chama?";
+          $("mk-name-text").textContent = editando
+            ? "Sem foto escolhida, o avatar acima do nome do jogo mostra a inicial do seu nome."
+            : "É para deixar o jogo com a sua cara: sem foto escolhida, o avatar acima do nome do jogo mostra a inicial do seu nome.";
+          $("mk-btn-name-save").textContent = editando ? "Salvar nome" : "Começar a jogar";
+          $("mk-btn-name-cancel").classList.toggle("mk-hidden", !editando);
+          nomeInput.value = nomeUsuario;
+          nomeInput.classList.remove("mk-input-erro");
+          nomeOverlay.classList.remove("mk-hidden");
+          setTimeout(function () { nomeInput.focus(); nomeInput.select(); }, 50);
+        }
+        function fecharModalNome() { nomeOverlay.classList.add("mk-hidden"); }
+
+        $("mk-avatar").addEventListener("click", function () {
+          abrirModalNome(!!nomeUsuario);
+        });
+        $("mk-btn-name-cancel").addEventListener("click", fecharModalNome);
+        nomeOverlay.addEventListener("click", function (evento) {
+          /* Na primeira abertura é preciso informar o nome; editando, tocar fora cancela. */
+          if (evento.target === nomeOverlay && nomeUsuario) fecharModalNome();
+        });
+        nomeInput.addEventListener("keydown", function (evento) {
+          if (evento.key === "Escape" && nomeUsuario) fecharModalNome();
+        });
+        nomeInput.addEventListener("input", function () {
+          nomeInput.classList.remove("mk-input-erro");
+        });
+        $("mk-name-form").addEventListener("submit", function (evento) {
+          evento.preventDefault();
+          var nome = nomeInput.value.trim().slice(0, 40);
+          if (!nome) {
+            nomeInput.classList.add("mk-input-erro");
+            nomeInput.focus();
+            return;
+          }
+          nomeUsuario = nome;
+          salvar(CHAVE_NOME, nomeUsuario);
+          atualizarAvatar();
+          fecharModalNome();
+        });
+
+        /* ---------- Início ---------- */
+        atualizarPreviewPeca();
+        renderizarMapa();
+        if (!nomeUsuario) abrirModalNome(false);
+      })();
+    </script>
+  </body>
+</html>
